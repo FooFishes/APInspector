@@ -42,6 +42,25 @@ fun ImportFailure.message(): String =
         ImportFailure.StoredContentMissing -> {
             stringResource(R.string.failure_stored_content_missing)
         }
+
+        ImportFailure.ApifoxTokenMissing -> {
+            stringResource(R.string.failure_apifox_token_missing)
+        }
+
+        ImportFailure.ApifoxTokenRejected -> {
+            stringResource(R.string.failure_apifox_token_rejected)
+        }
+
+        is ImportFailure.ApifoxRejected -> {
+            if (message.isBlank()) {
+                stringResource(
+                    R.string.failure_apifox_rejected_code,
+                    code,
+                )
+            } else {
+                stringResource(R.string.failure_apifox_rejected, message, code)
+            }
+        }
     }
 
 @Composable

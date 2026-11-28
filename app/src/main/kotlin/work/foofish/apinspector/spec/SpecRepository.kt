@@ -21,7 +21,7 @@ interface SpecRepository {
     /** 读取并解析已保存的文档内容。 */
     suspend fun document(id: SpecId): DocumentLoad
 
-    /** 拉取 URL 来源的最新内容并与当前内容比较，尚不保存。 */
+    /** 拉取可刷新来源（URL、Apifox）的最新内容并与当前内容比较，尚不保存。 */
     suspend fun prepareRefresh(id: SpecId): RefreshPreparation
 
     /** 保存 [preview] 中的新内容，删除已消失接口的数据，并把当前参数与预设与新文档对齐。 */
@@ -46,7 +46,7 @@ interface FavoriteOperationRepository {
     )
 }
 
-/** 导入 API 文档的三种方式（PRD 2）。 */
+/** 导入 API 文档的四种方式（PRD 2）。 */
 sealed interface ImportSource {
     data class File(
         val uri: Uri,
@@ -58,6 +58,11 @@ sealed interface ImportSource {
 
     data class Text(
         val text: String,
+    ) : ImportSource
+
+    /** 用已保存的访问令牌导出 Apifox 项目。 */
+    data class Apifox(
+        val projectId: Long,
     ) : ImportSource
 }
 
@@ -96,6 +101,18 @@ sealed interface ImportFailure {
 
     /** 已保存的文档原文丢失（存储被清理或损坏）。 */
     data object StoredContentMissing : ImportFailure
+
+    /** 没有保存 Apifox 访问令牌（例如已在设置中移除）。 */
+    data object ApifoxTokenMissing : ImportFailure
+
+    /** Apifox 不接受访问令牌：无效、已过期或已被删除。 */
+    data object ApifoxTokenRejected : ImportFailure
+
+    /** Apifox 开放 API 返回的其他错误，例如没有项目权限；[message] 是 Apifox 给出的说明。 */
+    data class ApifoxRejected(
+        val code: String,
+        val message: String,
+    ) : ImportFailure
 }
 
 /** 已解析的文档内容及其解析警告。 */

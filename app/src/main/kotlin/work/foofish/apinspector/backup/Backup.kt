@@ -14,7 +14,7 @@ import work.foofish.apinspector.spec.data.FavoriteOperationEntity
 import work.foofish.apinspector.spec.data.SpecEntity
 
 /**
- * 备份文件的内容（PRD 8）：API 文档、环境（含凭证）、预设与当前参数、收藏、自定义请求、提取规则、代理设置；
+ * 备份文件的内容（PRD 8）：API 文档、环境（含凭证）、预设与当前参数、收藏、自定义请求、提取规则、代理设置、Apifox 访问令牌；
  * 请求记录可选，且不含响应 Body（它们在缓存目录里，导入后显示为"已清理"）。Cookie 是会话状态，不进备份。
  *
  * 各表按数据库中的行原样保存，[schema] 记下导出时的数据库版本。
@@ -34,6 +34,8 @@ data class Backup(
     val rules: List<ExtractionRuleEntity>,
     val proxy: ProxyConfig?,
     val history: List<HistoryEntity>? = null,
+    /** 较早版本导出的备份没有这一项，读作 `null`。 */
+    val apifoxAccessToken: String? = null,
 )
 
 /** 一份 API 文档及其原文；原文文件丢失时 [content] 为 `null`。 */

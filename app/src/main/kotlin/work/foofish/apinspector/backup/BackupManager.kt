@@ -29,9 +29,11 @@ class BackupManager
         /** 读出当前的全部数据。 */
         suspend fun snapshot(includeHistory: Boolean): Backup {
             val specs = dao.specs()
+            val current = settings.current()
             return dao.snapshot(AppDatabase.VERSION, clock.millis(), includeHistory).copy(
                 specs = specs.map { SpecBackup(it, contents.read(SpecId(it.id))) },
-                proxy = settings.current().proxy,
+                proxy = current.proxy,
+                apifoxAccessToken = current.apifoxAccessToken,
             )
         }
 
@@ -45,7 +47,7 @@ class BackupManager
                 if (content == null) contents.delete(SpecId(spec.id)) else contents.write(SpecId(spec.id), content)
             }
             bodies.clear()
-            settings.update { it.copy(proxy = backup.proxy) }
+            settings.update { it.copy(proxy = backup.proxy, apifoxAccessToken = backup.apifoxAccessToken) }
         }
     }
 

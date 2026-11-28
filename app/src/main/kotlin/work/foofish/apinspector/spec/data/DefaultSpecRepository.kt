@@ -101,9 +101,14 @@ class DefaultSpecRepository
 
         override suspend fun prepareRefresh(id: SpecId): RefreshPreparation {
             val entity = dao.find(id.value) ?: return RefreshPreparation.Failed(ImportFailure.StoredContentMissing)
-            val url = checkNotNull(entity.originValue?.takeIf { entity.originType == SpecOriginType.URL }) { "只有 URL 来源的 API 文档可以刷新" }
+            val source =
+                when (val origin = entity.toSummary().origin) {
+                    is SpecOrigin.Url -> ImportSource.Url(origin.url)
+                    is SpecOrigin.Apifox -> ImportSource.Apifox(origin.projectId)
+                    is SpecOrigin.File, SpecOrigin.Pasted -> error("只有 URL 与 Apifox 来源的 API 文档可以刷新")
+                }
             val read =
-                when (val result = reader.read(ImportSource.Url(url))) {
+                when (val result = reader.read(source)) {
                     is SpecSourceReader.Result.Failed -> return RefreshPreparation.Failed(result.failure)
                     is SpecSourceReader.Result.Read -> result
                 }
@@ -241,12 +246,14 @@ private fun newEntity(
                 is SpecOrigin.File -> SpecOriginType.FILE
                 is SpecOrigin.Url -> SpecOriginType.URL
                 SpecOrigin.Pasted -> SpecOriginType.PASTED
+                is SpecOrigin.Apifox -> SpecOriginType.APIFOX
             },
         originValue =
             when (origin) {
                 is SpecOrigin.File -> origin.displayName
                 is SpecOrigin.Url -> origin.url
                 SpecOrigin.Pasted -> null
+                is SpecOrigin.Apifox -> origin.projectId.toString()
             },
         operationCount = content.document.operations.size,
         pinnedAt = null,
@@ -263,6 +270,7 @@ private fun SpecEntity.toSummary(): SpecSummary =
                 SpecOriginType.FILE -> SpecOrigin.File(originValue)
                 SpecOriginType.URL -> SpecOrigin.Url(checkNotNull(originValue) { "URL 来源缺少地址：$id" })
                 SpecOriginType.PASTED -> SpecOrigin.Pasted
+                SpecOriginType.APIFOX -> SpecOrigin.Apifox(checkNotNull(originValue?.toLongOrNull()) { "Apifox 来源缺少项目 ID：$id" })
             },
         operationCount = operationCount,
         pinned = pinnedAt != null,

@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import work.foofish.apinspector.apifox.ApifoxService
+import work.foofish.apinspector.apifox.data.ApifoxClient
 import work.foofish.apinspector.backup.data.BackupDao
 import work.foofish.apinspector.core.coroutines.ApplicationScope
 import work.foofish.apinspector.core.coroutines.DefaultDispatcher
@@ -117,4 +119,7 @@ interface RepositoryModule {
 
     @Binds
     fun fileAccess(access: ContentResolverFileAccess): FileAccess
+
+    @Binds
+    fun apifoxService(client: ApifoxClient): ApifoxService
 }

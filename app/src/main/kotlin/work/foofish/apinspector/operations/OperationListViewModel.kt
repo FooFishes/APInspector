@@ -31,10 +31,10 @@ import work.foofish.apinspector.spec.FavoriteOperationRepository
 import work.foofish.apinspector.spec.ImportFailure
 import work.foofish.apinspector.spec.RefreshPreparation
 import work.foofish.apinspector.spec.RefreshPreview
-import work.foofish.apinspector.spec.SpecOrigin
 import work.foofish.apinspector.spec.SpecRepository
 import work.foofish.apinspector.spec.SpecSummary
 import work.foofish.apinspector.spec.observeDocument
+import work.foofish.apinspector.spec.refreshable
 
 data class OperationListUiState(
     /** API 文档的元数据；加载中或已删除时为 `null`。 */
@@ -46,8 +46,8 @@ data class OperationListUiState(
     val environments: ImmutableList<EnvironmentOption>,
     val environment: EnvironmentOption?,
 ) {
-    /** 只有 URL 来源可以刷新（PRD 2）。 */
-    val canRefresh: Boolean get() = spec?.origin is SpecOrigin.Url
+    /** 只有 URL 与 Apifox 来源可以刷新（PRD 2）。 */
+    val canRefresh: Boolean get() = spec?.origin?.refreshable == true
 
     companion object {
         val Initial =
