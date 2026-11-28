@@ -461,7 +461,7 @@
     <string name="set_variable_failed">没有可写入的环境：先为这份 API 文档建一个环境。</string>
     <string name="backup_title">备份</string>
     <string name="backup_export">导出备份</string>
-    <string name="backup_export_hint">API 文档、环境（含凭证）、预设、自定义请求、提取规则与代理设置</string>
+    <string name="backup_export_hint">API 文档、环境（含凭证）、预设、自定义请求、提取规则、代理设置与 Apifox 访问令牌</string>
     <string name="backup_export_action">导出</string>
     <string name="backup_export_body">备份里有环境的凭证与代理密码。不设密码时它们以明文保存在文件里。</string>
     <string name="backup_include_history">包含请求记录（不含响应 Body）</string>
