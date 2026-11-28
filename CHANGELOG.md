@@ -2,7 +2,7 @@
 
 本文件记录每个版本中值得注意的变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [0.1.0] - 未发布
+## [0.1.0] - 2026-11-29
 
 首个版本。
 
@@ -19,4 +19,4 @@
 - 备份的导出与导入，可设置密码加密。
 - Material 3 Expressive 界面，支持动态取色与深色模式，适配手机、折叠屏和平板。
 
-[0.1.0]: https://github.com/FooFishes/APInspector/commits/main
+[0.1.0]: https://github.com/FooFishes/APInspector/releases/tag/v0.1.0
