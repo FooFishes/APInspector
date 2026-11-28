@@ -68,7 +68,9 @@ class DefaultSpecRepository
                 }
             val id = SpecId(UUID.randomUUID().toString())
             val environments = content.document.environmentTemplates().mapIndexed { position, template -> template.toEntity(id, position) }
-            val entity = newEntity(id, content, read.origin, clock.millis()).copy(currentEnvironmentId = environments.firstOrNull()?.id)
+            val entity =
+                newEntity(id, content, read.origin, clock.millis())
+                    .copy(title = read.title ?: content.document.info.title, currentEnvironmentId = environments.firstOrNull()?.id)
             store.write(id, read.text)
             var inserted = false
             try {
@@ -101,9 +103,14 @@ class DefaultSpecRepository
 
         override suspend fun prepareRefresh(id: SpecId): RefreshPreparation {
             val entity = dao.find(id.value) ?: return RefreshPreparation.Failed(ImportFailure.StoredContentMissing)
-            val url = checkNotNull(entity.originValue?.takeIf { entity.originType == SpecOriginType.URL }) { "只有 URL 来源的 API 文档可以刷新" }
+            val source =
+                when (val origin = entity.toSummary().origin) {
+                    is SpecOrigin.Url -> ImportSource.Url(origin.url)
+                    is SpecOrigin.Apifox -> ImportSource.Apifox(origin.projectId, projectName = entity.title)
+                    is SpecOrigin.File, SpecOrigin.Pasted -> error("只有 URL 与 Apifox 来源的 API 文档可以刷新")
+                }
             val read =
-                when (val result = reader.read(ImportSource.Url(url))) {
+                when (val result = reader.read(source)) {
                     is SpecSourceReader.Result.Failed -> return RefreshPreparation.Failed(result.failure)
                     is SpecSourceReader.Result.Read -> result
                 }
@@ -126,6 +133,7 @@ class DefaultSpecRepository
             return RefreshPreparation.Ready(
                 RefreshPreview(
                     specId = id,
+                    title = read.title ?: content.document.info.title,
                     diff = diff,
                     removedWithPresets = diff.removed.count { it in withPresets },
                     serversChanged = current != null && current.servers != content.document.servers,
@@ -140,7 +148,7 @@ class DefaultSpecRepository
             val document = preview.content.document
             val updated =
                 entity.copy(
-                    title = document.info.title,
+                    title = preview.title,
                     version = document.info.version,
                     operationCount = document.operations.size,
                     updatedAt = clock.millis(),
@@ -241,12 +249,14 @@ private fun newEntity(
                 is SpecOrigin.File -> SpecOriginType.FILE
                 is SpecOrigin.Url -> SpecOriginType.URL
                 SpecOrigin.Pasted -> SpecOriginType.PASTED
+                is SpecOrigin.Apifox -> SpecOriginType.APIFOX
             },
         originValue =
             when (origin) {
                 is SpecOrigin.File -> origin.displayName
                 is SpecOrigin.Url -> origin.url
                 SpecOrigin.Pasted -> null
+                is SpecOrigin.Apifox -> origin.projectId.toString()
             },
         operationCount = content.document.operations.size,
         pinnedAt = null,
@@ -263,6 +273,7 @@ private fun SpecEntity.toSummary(): SpecSummary =
                 SpecOriginType.FILE -> SpecOrigin.File(originValue)
                 SpecOriginType.URL -> SpecOrigin.Url(checkNotNull(originValue) { "URL 来源缺少地址：$id" })
                 SpecOriginType.PASTED -> SpecOrigin.Pasted
+                SpecOriginType.APIFOX -> SpecOrigin.Apifox(checkNotNull(originValue?.toLongOrNull()) { "Apifox 来源缺少项目 ID：$id" })
             },
         operationCount = operationCount,
         pinned = pinnedAt != null,

@@ -17,7 +17,7 @@ data class SpecEntity(
     val title: String,
     val version: String?,
     @ColumnInfo(name = "origin_type") val originType: SpecOriginType,
-    /** URL 来源的地址，或文件来源的文件名。 */
+    /** URL 来源的地址、文件来源的文件名，或 Apifox 来源的项目 ID。 */
     @ColumnInfo(name = "origin_value") val originValue: String?,
     @ColumnInfo(name = "operation_count") val operationCount: Int,
     /** 置顶时间（epoch 毫秒）；未置顶为 `null`。 */
@@ -31,6 +31,7 @@ enum class SpecOriginType {
     FILE,
     URL,
     PASTED,
+    APIFOX,
 }
 
 /** 收藏的接口；API 文档删除时一并删除。 */

@@ -68,6 +68,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import work.foofish.apinspector.R
+import work.foofish.apinspector.apifox.ui.ApifoxImportSheet
 import work.foofish.apinspector.openapi.ParseWarning
 import work.foofish.apinspector.spec.ImportOutcome
 import work.foofish.apinspector.spec.ImportSource
@@ -111,7 +112,7 @@ fun HomeScreen(
 }
 
 /** 导入对话框 / 面板。 */
-private enum class ImportPrompt { Url, Text }
+private enum class ImportPrompt { Url, Text, Apifox }
 
 @Composable
 private fun HomeContent(
@@ -149,8 +150,7 @@ private fun HomeContent(
             ImportMenu(
                 enabled = state.importStatus != ImportStatus.Importing,
                 onImportFile = onImport,
-                onEnterUrl = { prompt = ImportPrompt.Url },
-                onPasteText = { prompt = ImportPrompt.Text },
+                onPrompt = { prompt = it },
             )
         },
     ) { innerPadding ->
@@ -260,6 +260,7 @@ private fun ImportPromptHost(
     when (prompt) {
         ImportPrompt.Url -> UrlImportDialog(onImport = { onImport(ImportSource.Url(it)) }, onDismiss = onDismiss)
         ImportPrompt.Text -> TextImportSheet(onImport = { onImport(ImportSource.Text(it)) }, onDismiss = onDismiss)
+        ImportPrompt.Apifox -> ApifoxImportSheet(onImport = { onImport(ImportSource.Apifox(it.id, it.name)) }, onDismiss = onDismiss)
     }
 }
 
@@ -301,8 +302,7 @@ private fun ImportOutcomeEffect(
 private fun ImportMenu(
     enabled: Boolean,
     onImportFile: (ImportSource) -> Unit,
-    onEnterUrl: () -> Unit,
-    onPasteText: () -> Unit,
+    onPrompt: (ImportPrompt) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -327,8 +327,9 @@ private fun ImportMenu(
         val items =
             listOf(
                 Triple(R.drawable.ic_upload_file, R.string.import_from_file, { pickFile.launch(SPEC_MIME_TYPES) }),
-                Triple(R.drawable.ic_link, R.string.import_from_url, onEnterUrl),
-                Triple(R.drawable.ic_content_paste, R.string.import_from_text, onPasteText),
+                Triple(R.drawable.ic_link, R.string.import_from_url, { onPrompt(ImportPrompt.Url) }),
+                Triple(R.drawable.ic_content_paste, R.string.import_from_text, { onPrompt(ImportPrompt.Text) }),
+                Triple(R.drawable.ic_cloud_download, R.string.import_from_apifox, { onPrompt(ImportPrompt.Apifox) }),
             )
         items.forEach { (icon, label, onClick) ->
             FloatingActionButtonMenuItem(
@@ -465,6 +466,7 @@ private fun OriginIcon(
             is SpecOrigin.File -> R.drawable.ic_upload_file
             is SpecOrigin.Url -> R.drawable.ic_link
             SpecOrigin.Pasted -> R.drawable.ic_content_paste
+            is SpecOrigin.Apifox -> R.drawable.ic_cloud_download
         }
     Box(
         modifier =
@@ -540,6 +542,10 @@ private fun SpecSummary.describe(): String {
 
                 SpecOrigin.Pasted -> {
                     stringResource(R.string.spec_origin_pasted)
+                }
+
+                is SpecOrigin.Apifox -> {
+                    stringResource(R.string.spec_origin_apifox)
                 }
             },
             relativeTime(updatedAt),

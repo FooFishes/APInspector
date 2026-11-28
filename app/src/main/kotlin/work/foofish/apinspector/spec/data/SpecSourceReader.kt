@@ -13,7 +13,10 @@ import okhttp3.coroutines.executeAsync
 import okio.BufferedSource
 import okio.buffer
 import okio.source
+import work.foofish.apinspector.apifox.ApifoxResult
+import work.foofish.apinspector.apifox.ApifoxService
 import work.foofish.apinspector.core.coroutines.IoDispatcher
+import work.foofish.apinspector.settings.SettingsRepository
 import work.foofish.apinspector.spec.ImportFailure
 import work.foofish.apinspector.spec.ImportSource
 import work.foofish.apinspector.spec.SpecOrigin
@@ -28,12 +31,16 @@ class SpecSourceReader
     constructor(
         @ApplicationContext private val context: Context,
         private val client: OkHttpClient,
+        private val apifox: ApifoxService,
+        private val settings: SettingsRepository,
         @IoDispatcher private val io: CoroutineDispatcher,
     ) {
         sealed interface Result {
             data class Read(
                 val text: String,
                 val origin: SpecOrigin,
+                /** 来源给出的标题，优先于文档的 `info.title`。 */
+                val title: String? = null,
             ) : Result
 
             data class Failed(
@@ -46,7 +53,16 @@ class SpecSourceReader
                 is ImportSource.Text -> Result.Read(source.text, SpecOrigin.Pasted)
                 is ImportSource.Url -> fetch(source.url.trim())
                 is ImportSource.File -> open(source.uri)
+                is ImportSource.Apifox -> export(source)
             }
+
+        private suspend fun export(source: ImportSource.Apifox): Result {
+            val token = settings.current().apifoxAccessToken ?: return Result.Failed(ImportFailure.ApifoxTokenMissing)
+            return when (val result = apifox.exportOpenApi(token, source.projectId)) {
+                is ApifoxResult.Failed -> Result.Failed(result.failure)
+                is ApifoxResult.Success -> Result.Read(result.value, SpecOrigin.Apifox(source.projectId), title = source.projectName)
+            }
+        }
 
         private suspend fun fetch(url: String): Result {
             val httpUrl = url.toHttpUrlOrNull() ?: return Result.Failed(ImportFailure.InvalidUrl)
@@ -89,17 +105,11 @@ class SpecSourceReader
 
         /** 超过 [MAX_SPEC_BYTES] 的内容不读入内存。 */
         private fun BufferedSource.readLimited(origin: SpecOrigin): Result =
-            if (request(MAX_SPEC_BYTES + 1)) {
-                Result.Failed(ImportFailure.TooLarge(MAX_SPEC_BYTES))
-            } else {
-                Result.Read(readUtf8(), origin)
-            }
+            readSpecText()?.let { Result.Read(it, origin) } ?: Result.Failed(ImportFailure.TooLarge(MAX_SPEC_BYTES))
 
         private fun IOException.toFailure(): ImportFailure = ImportFailure.Unreadable(message ?: javaClass.simpleName)
 
         private companion object {
-            /** 远大于常见的大型文档（数 MB），同时避免误选超大文件耗尽内存。 */
-            const val MAX_SPEC_BYTES = 32L * 1024 * 1024
             const val ACCEPT_HEADER = "Accept"
             const val ACCEPTED_TYPES = "application/json, application/yaml, application/x-yaml, text/yaml, */*;q=0.8"
         }

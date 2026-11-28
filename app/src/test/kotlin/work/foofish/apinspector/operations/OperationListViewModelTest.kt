@@ -53,6 +53,7 @@ class OperationListViewModelTest {
     private fun preview(diff: OperationDiff) =
         RefreshPreview(
             specId = id,
+            title = "Petstore",
             diff = diff,
             removedWithPresets = 0,
             serversChanged = false,

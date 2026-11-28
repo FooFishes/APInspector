@@ -7,6 +7,23 @@ plugins {
     alias(libs.plugins.room3)
 }
 
+/**
+ * Release 签名信息：取 Gradle 属性 `apinspector.signing.*`（放在用户级 `~/.gradle/gradle.properties`），
+ * 或同名的环境变量 `APINSPECTOR_SIGNING_*`（供 CI 使用）。四项都齐全才签名，否则 release 包不签名。
+ */
+fun signingValue(name: String): String? =
+    providers
+        .gradleProperty("apinspector.signing.$name")
+        .orElse(providers.environmentVariable("APINSPECTOR_SIGNING_" + name.replace(Regex("([A-Z])"), "_$1").uppercase()))
+        .orNull
+        ?.takeIf { it.isNotBlank() }
+
+val releaseSigning: Map<String, String>? =
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .associateWith(::signingValue)
+        .takeIf { values -> values.values.all { it != null } }
+        ?.mapValues { (_, value) -> checkNotNull(value) }
+
 android {
     namespace = "work.foofish.apinspector"
     compileSdk {
@@ -21,8 +38,20 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        releaseSigning?.let { values ->
+            create("release") {
+                storeFile = file(values.getValue("storeFile"))
+                storePassword = values.getValue("storePassword")
+                keyAlias = values.getValue("keyAlias")
+                keyPassword = values.getValue("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

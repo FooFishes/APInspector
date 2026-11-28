@@ -153,6 +153,7 @@ fun SettingsScreen(
         ) {
             NetworkSettings(settings, viewModel::update)
             ProxySettings(settings.proxy) { proxy -> viewModel.update { it.copy(proxy = proxy) } }
+            ApifoxSettings(hasToken = settings.apifoxAccessToken != null) { viewModel.update { it.copy(apifoxAccessToken = null) } }
             StorageSettings(
                 limit = settings.bodyLimit,
                 cacheBytes = state.cacheBytes,
@@ -220,6 +221,23 @@ private fun ProxySettings(
         )
         AnimatedVisibility(visible = proxy != null) {
             proxy?.let { ProxyConfigEditor(it, onChange, Modifier.padding(top = SectionSpacing)) }
+        }
+    }
+}
+
+/** Apifox 访问令牌（PRD 2）：在"从 Apifox 导入"中填写，这里只能移除。 */
+@Composable
+private fun ApifoxSettings(
+    hasToken: Boolean,
+    onRemove: () -> Unit,
+) {
+    SectionLabel(stringResource(R.string.settings_apifox))
+    SectionCard {
+        SettingRow(
+            title = stringResource(R.string.settings_apifox_token),
+            description = stringResource(if (hasToken) R.string.settings_apifox_token_saved else R.string.settings_apifox_token_none),
+        ) {
+            FilledTonalButton(onClick = onRemove, enabled = hasToken) { Text(stringResource(R.string.settings_apifox_remove_token)) }
         }
     }
 }

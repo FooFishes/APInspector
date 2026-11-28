@@ -12,6 +12,8 @@ data class AppSettings(
     /** 全局代理；`null` 为直连。 */
     val proxy: ProxyConfig? = null,
     val bodyLimit: BodyLimit = BodyLimit.MB_10,
+    /** Apifox 个人访问令牌（明文保存），用于从 Apifox 导入与刷新；`null` 为未设置。 */
+    val apifoxAccessToken: String? = null,
 ) {
     val timeout: Duration get() = Duration.ofSeconds(timeoutSeconds)
 
