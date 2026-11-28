@@ -136,6 +136,7 @@ class ApifoxClient
             return when {
                 code == null -> statusFailure(status)
                 code.startsWith(UNAUTHORIZED_CODE_PREFIX) -> ImportFailure.ApifoxTokenRejected
+                code == NO_MAINTAINER_PRIVILEGE_CODE -> ImportFailure.ApifoxExportForbidden
                 else -> ImportFailure.ApifoxRejected(code, errorMessage.orEmpty())
             }
         }
@@ -189,6 +190,9 @@ class ApifoxClient
             const val UNAUTHORIZED_CODE_PREFIX = "401"
             const val HTTP_UNAUTHORIZED = 401
 
+            /** 导出需要项目的编辑者或管理员权限，只读成员得到这个错误码。 */
+            const val NO_MAINTAINER_PRIVILEGE_CODE = "403012"
+
             val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
             val json =
@@ -211,7 +215,7 @@ internal fun groupByTeam(
     return (teams.map { it.id to it.name } + extra.map { it.id to checkNotNull(it.name) })
         .mapNotNull { (id, name) ->
             byTeam[id]?.let { members ->
-                ApifoxTeam(id, name, members.map { ApifoxProject(it.id, it.name, it.description.orEmpty()) }.toImmutableList())
+                ApifoxTeam(id, name, members.map(ProjectDto::toProject).toImmutableList())
             }
         }
 }
@@ -237,7 +241,15 @@ internal data class ProjectDto(
     val description: String? = null,
     val teamId: Long? = null,
     val team: TeamRefDto? = null,
-)
+    /** 项目角色：1 管理员、2 编辑者、3 只读成员；缺失时视为可以导出，失败时由导出接口给出原因。 */
+    val roleType: Int? = null,
+) {
+    fun toProject(): ApifoxProject =
+        ApifoxProject(id, name, description.orEmpty(), exportable = roleType == null || roleType < READ_ONLY_ROLE_TYPE)
+}
+
+/** Apifox 的只读成员角色；角色值越大权限越小。 */
+private const val READ_ONLY_ROLE_TYPE = 3
 
 @Serializable
 internal data class TeamRefDto(

@@ -77,6 +77,8 @@
     <string name="failure_stored_content_missing">已保存的文档内容丢失，请删除后重新导入</string>
     <string name="failure_apifox_token_missing">没有保存 Apifox 访问令牌，请先在「从 Apifox 导入」中填写</string>
     <string name="failure_apifox_token_rejected">Apifox 访问令牌无效或已过期，请重新填写</string>
+    <string name="failure_apifox_export_forbidden">你在这个 Apifox 项目中是只读成员，无法导出；需要编辑者或管理员权限</string>
+    <string name="apifox_read_only">只读成员，无法导出</string>
     <string name="failure_apifox_rejected">Apifox：%1$s（%2$s）</string>
     <string name="failure_apifox_rejected_code">Apifox 返回了错误 %1$s</string>
     <string name="apifox_title">从 Apifox 导入</string>

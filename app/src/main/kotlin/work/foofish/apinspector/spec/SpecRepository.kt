@@ -60,9 +60,14 @@ sealed interface ImportSource {
         val text: String,
     ) : ImportSource
 
-    /** 用已保存的访问令牌导出 Apifox 项目。 */
+    /**
+     * 用已保存的访问令牌导出 Apifox 项目。
+     *
+     * @property projectName 用作 API 文档的标题：导出内容的 `info.title` 是模块名（如"默认模块"），不能区分项目。
+     */
     data class Apifox(
         val projectId: Long,
+        val projectName: String,
     ) : ImportSource
 }
 
@@ -108,6 +113,9 @@ sealed interface ImportFailure {
     /** Apifox 不接受访问令牌：无效、已过期或已被删除。 */
     data object ApifoxTokenRejected : ImportFailure
 
+    /** 令牌所属账号在该项目中是只读成员，Apifox 不允许导出。 */
+    data object ApifoxExportForbidden : ImportFailure
+
     /** Apifox 开放 API 返回的其他错误，例如没有项目权限；[message] 是 Apifox 给出的说明。 */
     data class ApifoxRejected(
         val code: String,
@@ -152,6 +160,8 @@ sealed interface RefreshPreparation {
  */
 class RefreshPreview(
     val specId: SpecId,
+    /** 刷新后的标题：来源给出的标题（如 Apifox 项目名），否则为新文档的 `info.title`。 */
+    val title: String,
     val diff: OperationDiff,
     /** 已删除的接口中带有预设的个数，确认删除时提示（PRD 2）。 */
     val removedWithPresets: Int,

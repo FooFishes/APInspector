@@ -43,6 +43,7 @@ import kotlinx.collections.immutable.ImmutableList
 import work.foofish.apinspector.R
 import work.foofish.apinspector.apifox.ApifoxImportUiState
 import work.foofish.apinspector.apifox.ApifoxImportViewModel
+import work.foofish.apinspector.apifox.ApifoxProject
 import work.foofish.apinspector.apifox.ApifoxStep
 import work.foofish.apinspector.apifox.ApifoxTeam
 import work.foofish.apinspector.spec.ImportFailure
@@ -56,11 +57,11 @@ import work.foofish.apinspector.ui.theme.card
 /**
  * 从 Apifox 导入（PRD 2）：填写个人访问令牌，再从它能访问的项目中选择一个。
  *
- * @param onImport 选中项目后调用，参数为项目 ID；导入本身与其他方式一样由首页执行并展示结果。
+ * @param onImport 选中项目后调用；导入本身与其他方式一样由首页执行并展示结果。
  */
 @Composable
 fun ApifoxImportSheet(
-    onImport: (Long) -> Unit,
+    onImport: (ApifoxProject) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ApifoxImportViewModel = hiltViewModel(),
@@ -90,7 +91,7 @@ private fun ApifoxImportContent(
     onChangeToken: () -> Unit,
     onRetry: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onImport: (Long) -> Unit,
+    onImport: (ApifoxProject) -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(horizontal = SheetPadding).navigationBarsPadding(),
@@ -182,7 +183,7 @@ private fun LoadFailed(
 private fun ColumnScope.ProjectPicker(
     step: ApifoxStep.Projects,
     onQueryChange: (String) -> Unit,
-    onImport: (Long) -> Unit,
+    onImport: (ApifoxProject) -> Unit,
 ) {
     if (!step.hasProjects) {
         Text(
@@ -222,18 +223,21 @@ private fun ColumnScope.ProjectPicker(
 
 private fun LazyListScope.teams(
     teams: ImmutableList<ApifoxTeam>,
-    onImport: (Long) -> Unit,
+    onImport: (ApifoxProject) -> Unit,
 ) {
     teams.forEach { team ->
         item(key = TEAM_KEY_PREFIX + team.id) { SectionLabel(team.name, Modifier.animateItem()) }
         itemsIndexed(team.projects, key = { _, project -> PROJECT_KEY_PREFIX + project.id }) { index, project ->
+            // 只读项目仍然列出（否则用户会以为项目丢了），但不可选择并说明原因。
+            val supporting = if (project.exportable) project.description else stringResource(R.string.apifox_read_only)
             SegmentedListItem(
-                onClick = { onImport(project.id) },
+                onClick = { onImport(project) },
                 shapes = ListItemDefaults.segmentedShapes(index, team.projects.size),
                 modifier = Modifier.animateItem(),
+                enabled = project.exportable,
                 supportingContent =
-                    project.description.takeIf { it.isNotBlank() }?.let { description ->
-                        { Text(description, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    supporting.takeIf { it.isNotBlank() }?.let { text ->
+                        { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     },
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.card),
             ) {

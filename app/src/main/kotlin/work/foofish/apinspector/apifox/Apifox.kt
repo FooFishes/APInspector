@@ -9,6 +9,8 @@ data class ApifoxProject(
     val name: String,
     /** 项目简介；没有时为空串。 */
     val description: String,
+    /** 令牌所属账号能否导出这个项目；只读成员不能。 */
+    val exportable: Boolean,
 )
 
 /** 一个团队及其中的项目；按团队分组展示。 */

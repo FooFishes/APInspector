@@ -39,6 +39,8 @@ class SpecSourceReader
             data class Read(
                 val text: String,
                 val origin: SpecOrigin,
+                /** 来源给出的标题，优先于文档的 `info.title`。 */
+                val title: String? = null,
             ) : Result
 
             data class Failed(
@@ -51,14 +53,14 @@ class SpecSourceReader
                 is ImportSource.Text -> Result.Read(source.text, SpecOrigin.Pasted)
                 is ImportSource.Url -> fetch(source.url.trim())
                 is ImportSource.File -> open(source.uri)
-                is ImportSource.Apifox -> export(source.projectId)
+                is ImportSource.Apifox -> export(source)
             }
 
-        private suspend fun export(projectId: Long): Result {
+        private suspend fun export(source: ImportSource.Apifox): Result {
             val token = settings.current().apifoxAccessToken ?: return Result.Failed(ImportFailure.ApifoxTokenMissing)
-            return when (val result = apifox.exportOpenApi(token, projectId)) {
+            return when (val result = apifox.exportOpenApi(token, source.projectId)) {
                 is ApifoxResult.Failed -> Result.Failed(result.failure)
-                is ApifoxResult.Success -> Result.Read(result.value, SpecOrigin.Apifox(projectId))
+                is ApifoxResult.Success -> Result.Read(result.value, SpecOrigin.Apifox(source.projectId), title = source.projectName)
             }
         }
 

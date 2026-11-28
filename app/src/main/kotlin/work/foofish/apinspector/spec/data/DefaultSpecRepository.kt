@@ -68,7 +68,9 @@ class DefaultSpecRepository
                 }
             val id = SpecId(UUID.randomUUID().toString())
             val environments = content.document.environmentTemplates().mapIndexed { position, template -> template.toEntity(id, position) }
-            val entity = newEntity(id, content, read.origin, clock.millis()).copy(currentEnvironmentId = environments.firstOrNull()?.id)
+            val entity =
+                newEntity(id, content, read.origin, clock.millis())
+                    .copy(title = read.title ?: content.document.info.title, currentEnvironmentId = environments.firstOrNull()?.id)
             store.write(id, read.text)
             var inserted = false
             try {
@@ -104,7 +106,7 @@ class DefaultSpecRepository
             val source =
                 when (val origin = entity.toSummary().origin) {
                     is SpecOrigin.Url -> ImportSource.Url(origin.url)
-                    is SpecOrigin.Apifox -> ImportSource.Apifox(origin.projectId)
+                    is SpecOrigin.Apifox -> ImportSource.Apifox(origin.projectId, projectName = entity.title)
                     is SpecOrigin.File, SpecOrigin.Pasted -> error("只有 URL 与 Apifox 来源的 API 文档可以刷新")
                 }
             val read =
@@ -131,6 +133,7 @@ class DefaultSpecRepository
             return RefreshPreparation.Ready(
                 RefreshPreview(
                     specId = id,
+                    title = read.title ?: content.document.info.title,
                     diff = diff,
                     removedWithPresets = diff.removed.count { it in withPresets },
                     serversChanged = current != null && current.servers != content.document.servers,
@@ -145,7 +148,7 @@ class DefaultSpecRepository
             val document = preview.content.document
             val updated =
                 entity.copy(
-                    title = document.info.title,
+                    title = preview.title,
                     version = document.info.version,
                     operationCount = document.operations.size,
                     updatedAt = clock.millis(),

@@ -51,6 +51,10 @@ fun ImportFailure.message(): String =
             stringResource(R.string.failure_apifox_token_rejected)
         }
 
+        ImportFailure.ApifoxExportForbidden -> {
+            stringResource(R.string.failure_apifox_export_forbidden)
+        }
+
         is ImportFailure.ApifoxRejected -> {
             if (message.isBlank()) {
                 stringResource(

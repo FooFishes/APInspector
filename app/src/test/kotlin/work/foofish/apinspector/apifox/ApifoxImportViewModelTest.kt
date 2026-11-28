@@ -126,7 +126,7 @@ class ApifoxImportViewModelTest {
     @Test
     fun `query filters projects by name and hides teams without matches`() =
         runTest {
-            val other = ApifoxTeam(2, "Other", persistentListOf(ApifoxProject(3, "Billing", "")))
+            val other = ApifoxTeam(2, "Other", persistentListOf(ApifoxProject(3, "Billing", "", exportable = true)))
             settings.settings.value = AppSettings(apifoxAccessToken = TOKEN)
             service.result = ApifoxResult.Success(listOf(TEAM, other))
             viewModel.uiState.test {
@@ -160,7 +160,7 @@ class ApifoxImportViewModelTest {
     private companion object {
         const val TOKEN = "APS-token"
         const val HTTP_SERVER_ERROR = 500
-        val PETSTORE = ApifoxProject(1, "Petstore", "示例")
-        val TEAM = ApifoxTeam(1, "Team", persistentListOf(PETSTORE, ApifoxProject(2, "Gateway", "")))
+        val PETSTORE = ApifoxProject(1, "Petstore", "示例", exportable = true)
+        val TEAM = ApifoxTeam(1, "Team", persistentListOf(PETSTORE, ApifoxProject(2, "Gateway", "", exportable = true)))
     }
 }

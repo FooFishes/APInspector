@@ -18,8 +18,15 @@ class GroupByTeamTest {
             )
         assertEquals(
             listOf(
-                ApifoxTeam(1, "Alpha", persistentListOf(ApifoxProject(11, "Petstore", "示例"))),
-                ApifoxTeam(3, "Beta", persistentListOf(ApifoxProject(10, "Gateway", ""), ApifoxProject(12, "Billing", ""))),
+                ApifoxTeam(1, "Alpha", persistentListOf(ApifoxProject(11, "Petstore", "示例", exportable = true))),
+                ApifoxTeam(
+                    3,
+                    "Beta",
+                    persistentListOf(
+                        ApifoxProject(10, "Gateway", "", exportable = true),
+                        ApifoxProject(12, "Billing", "", exportable = true),
+                    ),
+                ),
             ),
             groupByTeam(teams, projects),
         )
@@ -33,8 +40,32 @@ class GroupByTeamTest {
                 ProjectDto(11, "Also shared", team = TeamRefDto(7, "Partner")),
             )
         assertEquals(
-            listOf(ApifoxTeam(7, "Partner", persistentListOf(ApifoxProject(10, "Shared", ""), ApifoxProject(11, "Also shared", "")))),
+            listOf(
+                ApifoxTeam(
+                    7,
+                    "Partner",
+                    persistentListOf(
+                        ApifoxProject(10, "Shared", "", exportable = true),
+                        ApifoxProject(11, "Also shared", "", exportable = true),
+                    ),
+                ),
+            ),
             groupByTeam(emptyList(), projects),
+        )
+    }
+
+    @Test
+    fun `read-only members cannot export, unknown roles can`() {
+        val projects =
+            listOf(
+                ProjectDto(10, "Admin", teamId = 1, roleType = 1),
+                ProjectDto(11, "Editor", teamId = 1, roleType = 2),
+                ProjectDto(12, "Read only", teamId = 1, roleType = 3),
+                ProjectDto(13, "Unknown", teamId = 1),
+            )
+        assertEquals(
+            listOf(true, true, false, true),
+            groupByTeam(listOf(TeamDto(1, "Team")), projects).single().projects.map { it.exportable },
         )
     }
 }

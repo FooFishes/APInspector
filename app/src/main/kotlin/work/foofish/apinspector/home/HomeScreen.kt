@@ -260,7 +260,7 @@ private fun ImportPromptHost(
     when (prompt) {
         ImportPrompt.Url -> UrlImportDialog(onImport = { onImport(ImportSource.Url(it)) }, onDismiss = onDismiss)
         ImportPrompt.Text -> TextImportSheet(onImport = { onImport(ImportSource.Text(it)) }, onDismiss = onDismiss)
-        ImportPrompt.Apifox -> ApifoxImportSheet(onImport = { onImport(ImportSource.Apifox(it)) }, onDismiss = onDismiss)
+        ImportPrompt.Apifox -> ApifoxImportSheet(onImport = { onImport(ImportSource.Apifox(it.id, it.name)) }, onDismiss = onDismiss)
     }
 }
 
