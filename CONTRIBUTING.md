@@ -47,6 +47,19 @@ docs: 补充环境变量的说明
 
 影响较大的设计取舍请记录为一篇 ADR，放在 [docs/adr/](docs/adr/) 下，格式参考已有的几篇。
 
+## 发布构建
+
+`./gradlew :app:assembleRelease` 在配置了签名信息时生成已签名的 APK，否则生成未签名的 APK。签名信息不进仓库，从下面两处之一读取，四项都齐全才会签名：
+
+| Gradle 属性（如用户级 `~/.gradle/gradle.properties`） | 环境变量（供 CI 使用） |
+|---|---|
+| `apinspector.signing.storeFile` | `APINSPECTOR_SIGNING_STORE_FILE` |
+| `apinspector.signing.storePassword` | `APINSPECTOR_SIGNING_STORE_PASSWORD` |
+| `apinspector.signing.keyAlias` | `APINSPECTOR_SIGNING_KEY_ALIAS` |
+| `apinspector.signing.keyPassword` | `APINSPECTOR_SIGNING_KEY_PASSWORD` |
+
+正式版本只由维护者用发布证书签名。证书丢失后，已安装的应用将无法覆盖升级。
+
 ## 许可
 
 提交到本仓库的贡献，将与项目一样以 [GPL-3.0](LICENSE) 发布。
